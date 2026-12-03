@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in @gatwech/kafka or @gatwech/kafka-cli
+title: "fix(...): "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug! Please include a minimal reproduction against a real broker when possible.
+  - type: input
+    id: version
+    attributes:
+      label: "@gatwech/kafka version"
+      placeholder: "e.g. 1.0.0-beta.0"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Node.js & Broker environment
+      placeholder: "e.g. Node 24, Apache Kafka 3.9 / Redpanda"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Code snippet (`defineTopics`, `createKafka`, etc.) and any relevant logs.
+      render: ts
+    validations:
+      required: true
