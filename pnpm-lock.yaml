@@ -48,8 +48,8 @@ importers:
   packages/kafka:
     dependencies:
       '@gatwech/core':
-        specifier: 1.0.0-beta.26
-        version: 1.0.0-beta.26(@better-fetch/fetch@1.1.18)(@gatwech/utils@0.5.3(zod@4.6.7))(better-call@1.0.19)(jose@6.2.17)(kysely@0.28.19)(nanostores@1.5.5)
+        specifier: 1.0.0-beta.28
+        version: 1.0.0-beta.28(@better-fetch/fetch@1.1.18)(@gatwech/utils@0.5.3(zod@4.6.7))(better-call@1.0.19)(jose@6.2.17)(kysely@0.28.19)(nanostores@1.5.5)
       '@gatwech/utils':
         specifier: ^0.5.3
         version: 0.5.3(zod@4.6.7)
@@ -389,8 +389,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@gatwech/core@1.0.0-beta.26':
-    resolution: {integrity: sha512-Wib/yqvAoQYZq/zS2LyWivzwc51hgoS4nMglJTgqBUa45lemyyCKPEw4ngIa6zd8dQLuWMXVtiPU3mLJ+ldHZg==}
+  '@gatwech/core@1.0.0-beta.28':
+    resolution: {integrity: sha512-w8TjZPos8WMGCJDt5t0EoFe8Jy/2yECU0OAfPFooXeI2duCzaB2hMxEPd9ZeWC3Rymqnki6KizubHY/aTF+PHw==}
     peerDependencies:
       '@better-fetch/fetch': 1.1.18
       '@gatwech/utils': 0.5.3
@@ -1770,7 +1770,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@gatwech/core@1.0.0-beta.26(@better-fetch/fetch@1.1.18)(@gatwech/utils@0.5.3(zod@4.6.7))(better-call@1.0.19)(jose@6.2.17)(kysely@0.28.19)(nanostores@1.5.5)':
+  '@gatwech/core@1.0.0-beta.28(@better-fetch/fetch@1.1.18)(@gatwech/utils@0.5.3(zod@4.6.7))(better-call@1.0.19)(jose@6.2.17)(kysely@0.28.19)(nanostores@1.5.5)':
     dependencies:
       '@better-fetch/fetch': 1.1.18
       '@gatwech/utils': 0.5.3(zod@4.6.7)
