@@ -1,19 +1,24 @@
-import path from "path";
-import { pathToFileURL } from "url";
 import chalk from "chalk";
 import "dotenv/config";
+import {
+	createKafkaJsFromConfig,
+	loadKafkaInstance,
+	resolveBrokerTopicName,
+} from "../../utils/load-kafka.js";
+
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
 
 export async function startConsumer(
 	topic: string,
 	options: { group?: string },
 ) {
-	const kafkaConfigPath = path.resolve(process.cwd(), "src/kafka.config.ts");
 	const groupId =
 		options.group || `kafka-cli-group-${Math.floor(Math.random() * 10000)}`;
 
 	try {
-		const { kafka } = await import(pathToFileURL(kafkaConfigPath).href);
-
+		const kafka = await loadKafkaInstance();
 		if (!kafka) {
 			console.error(
 				chalk.red("Error: Could not find kafka instance in src/kafka.config.ts"),
@@ -21,17 +26,16 @@ export async function startConsumer(
 			return;
 		}
 
+		const resolvedTopic = resolveBrokerTopicName(kafka, topic);
 		console.log(
 			chalk.blue(
-				`Starting consumer for topic "${chalk.bold(topic)}" with group ID "${chalk.bold(groupId)}"...`,
+				`Starting consumer for topic "${chalk.bold(resolvedTopic)}" with group ID "${chalk.bold(groupId)}"...`,
 			),
 		);
 
-		await kafka.connect();
-		const consumer = kafka.getConsumer(groupId);
-
+		const consumer = createKafkaJsFromConfig(kafka).consumer({ groupId });
 		await consumer.connect();
-		await consumer.subscribe({ topic, fromBeginning: false });
+		await consumer.subscribe({ topic: resolvedTopic, fromBeginning: false });
 
 		console.log(
 			chalk.green(
@@ -40,8 +44,8 @@ export async function startConsumer(
 		);
 
 		await consumer.run({
-			eachMessage: async ({ topic, partition, message }: any) => {
-				const prefix = `${chalk.dim(new Date().toISOString())} [${chalk.cyan(topic)}:${chalk.yellow(partition)}]`;
+			eachMessage: async ({ topic: msgTopic, partition, message }) => {
+				const prefix = `${chalk.dim(new Date().toISOString())} [${chalk.cyan(msgTopic)}:${chalk.yellow(partition)}]`;
 				const key = message.key
 					? chalk.magenta(message.key.toString())
 					: chalk.dim("no-key");
@@ -53,7 +57,7 @@ export async function startConsumer(
 
 				if (message.headers) {
 					const headersStr = Object.entries(message.headers)
-						.map(([k, v]) => `${k}=${v?.toString()}`)
+						.map(([headerKey, headerVal]) => `${headerKey}=${headerVal?.toString()}`)
 						.join(", ");
 					if (headersStr) {
 						console.log(`  ${chalk.dim("Headers:")} ${headersStr}`);
@@ -62,17 +66,15 @@ export async function startConsumer(
 			},
 		});
 
-		// Handle graceful shutdown
 		const shutdown = async () => {
 			console.log(chalk.yellow("\nDisconnecting consumer..."));
 			await consumer.disconnect();
-			await kafka.disconnect();
 			process.exit(0);
 		};
 
 		process.on("SIGINT", shutdown);
 		process.on("SIGTERM", shutdown);
-	} catch (error: any) {
-		console.error(chalk.red(`Error: ${error.message}`));
+	} catch (error: unknown) {
+		console.error(chalk.red(`Error: ${messageOf(error)}`));
 	}
 }

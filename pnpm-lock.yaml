@@ -81,6 +81,9 @@ importers:
       '@gatwech/kafka':
         specifier: workspace:*
         version: link:../kafka
+      '@gatwech/utils':
+        specifier: ^0.5.3
+        version: 0.5.3(zod@4.6.7)
       chalk:
         specifier: ^5.3.0
         version: 5.6.2
@@ -96,12 +99,12 @@ importers:
       inquirer:
         specifier: ^10.2.2
         version: 10.2.2
+      kafkajs:
+        specifier: ^2.2.4
+        version: 2.2.4
       ora:
         specifier: ^8.1.0
         version: 8.2.0
-      zod:
-        specifier: ^4.1.5
-        version: 4.6.7
     devDependencies:
       '@types/inquirer':
         specifier: ^9.0.7

@@ -1,8 +1,7 @@
-import { createLogger, type InternalLogger } from "@gatwech/core/env";
+import { createLogger } from "@gatwech/core/env";
 import kafkajs, {
 	CompressionTypes,
 	Kafka as KafkaJS,
-	type LogEntry,
 	logLevel,
 	Partitioners,
 } from "kafkajs";
@@ -12,6 +11,7 @@ import { defaultDlqTopicName, resolveTopics } from "../topics";
 import { provisionTopics as createMissingTopics } from "../topics/provision";
 import { buildMessages } from "./build-messages";
 import { createCircuitBreaker } from "./circuit-breaker";
+import { createLogCreator } from "./log-creator";
 import { createReconnectionMonitor } from "./reconnection";
 import type { InferTopics, Kafka, KafkaOptions } from "./types";
 
@@ -33,21 +33,6 @@ const isMissingTopic = (error: unknown): boolean =>
 		? error.type === "UNKNOWN_TOPIC_OR_PARTITION"
 		: error instanceof KafkaJSNumberOfRetriesExceeded &&
 			isMissingTopic(error.cause);
-
-/**
- * Sends what kafkajs warns about and fails on to the client's logger
- */
-const createLogCreator =
-	(logger: InternalLogger) =>
-	() =>
-	({ level, log }: LogEntry) => {
-		const { message, ...details } = log;
-		if (level === logLevel.ERROR) {
-			logger.error(message, details);
-		} else if (level === logLevel.WARN) {
-			logger.warn(message, details);
-		}
-	};
 
 /**
  * Creates the Kafka client of a service. One per service

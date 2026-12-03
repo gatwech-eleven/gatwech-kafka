@@ -1,15 +1,19 @@
-import path from "path";
-import { pathToFileURL } from "url";
 import chalk from "chalk";
 import Table from "cli-table3";
 import "dotenv/config";
+import {
+	createKafkaJsFromConfig,
+	loadKafkaInstance,
+	resolveBrokerTopicName,
+} from "../../utils/load-kafka.js";
+
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
 
 export async function describeTopic(topicName: string) {
-	const kafkaConfigPath = path.resolve(process.cwd(), "src/kafka.config.ts");
-
 	try {
-		const { kafka } = await import(pathToFileURL(kafkaConfigPath).href);
-
+		const kafka = await loadKafkaInstance();
 		if (!kafka) {
 			console.error(
 				chalk.red("Error: Could not find kafka instance in src/kafka.config.ts"),
@@ -17,46 +21,50 @@ export async function describeTopic(topicName: string) {
 			return;
 		}
 
-		console.log(chalk.blue(`Fetching metadata for topic "${topicName}"...`));
-		await kafka.connect();
+		const resolvedName = resolveBrokerTopicName(kafka, topicName);
+		console.log(chalk.blue(`Fetching metadata for topic "${resolvedName}"...`));
 
-		const admin = kafka.getAdmin();
-		const metadata = await admin.fetchTopicMetadata({ topics: [topicName] });
-		const topicMetadata = metadata.topics[0];
+		const admin = createKafkaJsFromConfig(kafka).admin();
+		await admin.connect();
+		try {
+			const metadata = await admin.fetchTopicMetadata({
+				topics: [resolvedName],
+			});
+			const topicMetadata = metadata.topics[0];
 
-		if (!topicMetadata) {
-			console.error(
-				chalk.red(`Error: Topic "${topicName}" not found in cluster.`),
-			);
-			await kafka.disconnect();
-			return;
+			if (!topicMetadata) {
+				console.error(
+					chalk.red(`Error: Topic "${resolvedName}" not found in cluster.`),
+				);
+				return;
+			}
+
+			console.log(chalk.bold(`\nTopic: ${chalk.green(topicMetadata.name)}`));
+
+			const table = new Table({
+				head: [
+					chalk.cyan("Partition"),
+					chalk.cyan("Leader"),
+					chalk.cyan("Replicas"),
+					chalk.cyan("ISRs"),
+				],
+				style: { head: [], border: [] },
+			});
+
+			for (const partition of topicMetadata.partitions) {
+				table.push([
+					partition.partitionId,
+					partition.leader,
+					partition.replicas.join(", "),
+					partition.isr.join(", "),
+				]);
+			}
+
+			console.log(table.toString());
+		} finally {
+			await admin.disconnect();
 		}
-
-		console.log(chalk.bold(`\nTopic: ${chalk.green(topicMetadata.name)}`));
-
-		const table = new Table({
-			head: [
-				chalk.cyan("Partition"),
-				chalk.cyan("Leader"),
-				chalk.cyan("Replicas"),
-				chalk.cyan("ISRs"),
-			],
-			style: { head: [], border: [] },
-		});
-
-		topicMetadata.partitions.forEach((p: any) => {
-			table.push([
-				p.partitionId,
-				p.leader,
-				p.replicas.join(", "),
-				p.isr.join(", "),
-			]);
-		});
-
-		console.log(table.toString());
-
-		await kafka.disconnect();
-	} catch (error: any) {
-		console.error(chalk.red(`Error: ${error.message}`));
+	} catch (error: unknown) {
+		console.error(chalk.red(`Error: ${messageOf(error)}`));
 	}
 }
