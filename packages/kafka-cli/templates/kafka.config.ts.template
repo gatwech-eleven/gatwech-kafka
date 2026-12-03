@@ -1,34 +1,25 @@
-import { createKafkaClient } from '@gatwech/kafka';
+import { createKafka } from "@gatwech/kafka";
+import { topics } from "./topics";
 
-export const kafka = createKafkaClient({
-  config: {
-    clientId: '{{PROJECT_NAME}}',
-    brokers: process.env.KAFKA_BROKERS?.split(',') || ['{{BROKERS}}'],
-    resilience: {
-      enabled: true,
-      circuitBreaker: {
-        enabled: true,
-        failureThreshold: 5,
-        resetTimeoutMs: 30000,
-      },
-      reconnection: {
-        enabled: true,
-        intervalMs: 60000,
-        onReconnect: async () => {
-          // Re-provision topics on reconnect
-          await kafka.provisionTopics();
-        },
-      },
-    },
-    autoConnectAsync: true,
-  },
+export const kafka = createKafka({
+	clientId: "{{PROJECT_NAME}}",
+	brokers: process.env.KAFKA_BROKERS?.split(",") || ["{{BROKERS}}"],
+	topics,
+	circuitBreaker: {
+		enabled: true,
+		failureThreshold: 5,
+		resetTimeoutMs: 30_000,
+	},
+	reconnection: {
+		enabled: true,
+		intervalMs: 60_000,
+	},
 });
 
 export async function initKafka() {
-  // Kafka connects in background
-  return true;
+	await kafka.connect();
 }
 
 export async function shutdownKafka() {
-  await kafka.disconnect();
+	await kafka.disconnect();
 }

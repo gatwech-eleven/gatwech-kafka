@@ -1,17 +1,14 @@
-import path from "path";
-import { pathToFileURL } from "url";
 import chalk from "chalk";
 import Table from "cli-table3";
+import { loadTopicsModule } from "../../utils/load-kafka.js";
+
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
 
 export async function listTopics() {
-	const topicsPath = path.resolve(process.cwd(), "src/topics.ts");
-
 	try {
-		// Dynamically import the topics file
-		// We use pathToFileURL to ensure it works on Windows and with ESM
-		const module = await import(pathToFileURL(topicsPath).href);
-		const topics = module.topics;
-
+		const topics = await loadTopicsModule();
 		if (!topics) {
 			console.error(
 				chalk.red("Error: No topics definition found in src/topics.ts"),
@@ -21,36 +18,39 @@ export async function listTopics() {
 
 		const table = new Table({
 			head: [
-				chalk.cyan("Group"),
 				chalk.cyan("Key"),
 				chalk.cyan("Name"),
 				chalk.cyan("Partitions"),
 				chalk.cyan("Replication"),
+				chalk.cyan("Cleanup Policy"),
 			],
 			style: { head: [], border: [] },
 		});
 
-		for (const [group, topicGroup] of Object.entries(topics)) {
-			for (const [key, config] of Object.entries(topicGroup as any)) {
-				table.push([
-					group,
-					key,
-					(config as any).name,
-					(config as any).partitions || "-",
-					(config as any).replicationFactor || "-",
-				]);
-			}
+		for (const [key, config] of Object.entries(topics)) {
+			table.push([
+				key,
+				config.name,
+				config.partitions ?? "-",
+				config.replicationFactor ?? "-",
+				config.cleanupPolicy ?? "delete",
+			]);
 		}
 
 		console.log(chalk.bold("\nConfigured Kafka Topics:"));
 		console.log(table.toString());
-	} catch (error: any) {
-		if (error.code === "ERR_MODULE_NOT_FOUND") {
+	} catch (error: unknown) {
+		if (
+			typeof error === "object" &&
+			error !== null &&
+			"code" in error &&
+			error.code === "ERR_MODULE_NOT_FOUND"
+		) {
 			console.error(
 				chalk.red("Error: src/topics.ts not found. Run 'kafka-cli init' first."),
 			);
 		} else {
-			console.error(chalk.red(`Error: ${error.message}`));
+			console.error(chalk.red(`Error: ${messageOf(error)}`));
 		}
 	}
 }

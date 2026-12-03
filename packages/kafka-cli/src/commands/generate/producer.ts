@@ -8,9 +8,10 @@ const __dirname = path.dirname(__filename);
 
 export async function generateProducer(
 	name: string,
-	options: { topic?: string },
+	options: { topic?: string } = {},
 ) {
-	const topic = options.topic || `${name.toLowerCase()}-events`;
+	const topic =
+		options.topic || `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 
 	const templatePath = path.join(
 		__dirname,
