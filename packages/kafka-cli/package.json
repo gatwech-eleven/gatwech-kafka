@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@types/inquirer": "^9.0.7",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.11",
     "tsdown": "catalog:default",
     "tsx": "catalog:default",
     "typescript": "catalog:default",
