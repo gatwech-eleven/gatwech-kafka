@@ -2,7 +2,18 @@
   "name": "@gatwech/kafka-cli",
   "version": "1.0.0-beta.0",
   "description": "CLI tool for @gatwech/kafka",
+  "author": "Gatwech Tap Nguth",
+  "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gatwech-eleven/gatwech-kafka.git",
+    "directory": "packages/kafka-cli"
+  },
+  "homepage": "https://github.com/gatwech-eleven/gatwech-kafka/tree/main/packages/kafka-cli#readme",
+  "bugs": {
+    "url": "https://github.com/gatwech-eleven/gatwech-kafka/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
