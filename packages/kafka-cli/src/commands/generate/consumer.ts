@@ -8,9 +8,10 @@ const __dirname = path.dirname(__filename);
 
 export async function generateConsumer(
 	name: string,
-	options: { topic?: string; group?: string },
+	options: { topic?: string; group?: string } = {},
 ) {
-	const topic = options.topic || `${name.toLowerCase()}-events`;
+	const topic =
+		options.topic || `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 	const groupId = options.group || `${name.toLowerCase()}-group`;
 
 	const templatePath = path.join(

@@ -1,5 +1,5 @@
 import { z } from "@gatwech/utils/zod";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { KAFKA_ERROR_CODES } from "../error-codes";
 import {
 	defaultDlqTopicName,
@@ -7,6 +7,7 @@ import {
 	resolveTopicName,
 	resolveTopics,
 } from ".";
+import { provisionTopics } from "./provision";
 
 describe("topics - defineTopics", () => {
 	it("should fill in the defaults a topic leaves out", () => {
@@ -382,5 +383,79 @@ describe("topics - names on the broker", () => {
 		expect(topics.example.name).toBe("example.created");
 		expect(Object.isFrozen(resolved)).toBe(true);
 		expect(resolved.example.key({ id: "u1" })).toBe("u1");
+	});
+});
+
+/**
+ * @see https://github.com/gatwech-eleven/gatwech-kafka/issues/53
+ */
+describe("topics - provisionTopics", () => {
+	it("should keep polling in waitForLeaders when another client just created the topic", async () => {
+		const fetchTopicMetadata = vi
+			.fn()
+			.mockResolvedValueOnce({ topics: [] })
+			.mockRejectedValueOnce(
+				new Error("This server does not host this topic-partition"),
+			)
+			.mockResolvedValueOnce({
+				topics: [
+					{
+						name: "example.created",
+						partitions: [{ partitionId: 0, leader: 1 }],
+					},
+				],
+			})
+			.mockResolvedValueOnce({
+				topics: [
+					{
+						name: "example.created",
+						partitions: [{ partitionId: 0, leader: 1 }],
+					},
+				],
+			});
+
+		const admin = {
+			fetchTopicMetadata,
+			createTopics: vi.fn().mockResolvedValue(false),
+			createPartitions: vi.fn(),
+			describeConfigs: vi.fn().mockResolvedValue({
+				resources: [
+					{
+						resourceName: "example.created",
+						configEntries: [
+							{ configName: "retention.ms", configValue: "604800000" },
+							{ configName: "cleanup.policy", configValue: "delete" },
+						],
+					},
+				],
+			}),
+			alterConfigs: vi.fn(),
+		};
+		const logger = {
+			info: vi.fn(),
+			warn: vi.fn(),
+			error: vi.fn(),
+			debug: vi.fn(),
+		};
+
+		await provisionTopics({
+			admin: admin as never,
+			logger: logger as never,
+			topics: [
+				{
+					name: "example.created",
+					partitions: 1,
+					replicationFactor: 1,
+					retentionMs: 604_800_000,
+					cleanupPolicy: "delete",
+				},
+			],
+			partitions: 1,
+			replicationFactor: 1,
+			waitForLeadersMs: 2_000,
+		});
+
+		expect(fetchTopicMetadata).toHaveBeenCalledTimes(4);
+		expect(logger.warn).not.toHaveBeenCalled();
 	});
 });

@@ -1827,3 +1827,59 @@ describe("client - options", () => {
 		expect(read.filter((name) => !name.startsWith("KAFKAJS_"))).toEqual([]);
 	});
 });
+
+/**
+ * @see https://github.com/gatwech-eleven/gatwech-kafka/issues/61
+ */
+describe("client - kafkajs log creator", () => {
+	it("should log transient leader election response errors at warn and fatal errors at error", async () => {
+		const { logLevel } = await import("kafkajs");
+		const { createLogCreator } = await import("./log-creator");
+		const logged = {
+			error: vi.fn(),
+			warn: vi.fn(),
+		};
+		const logFn = createLogCreator(logged as never)();
+
+		logFn({
+			namespace: "Connection",
+			level: logLevel.ERROR,
+			label: "ERROR",
+			log: {
+				timestamp: new Date().toISOString(),
+				logger: "kafkajs",
+				message: "Response ListOffsets(key: 2, version: 3)",
+				error: "This server is not the leader for that topic-partition",
+			},
+		});
+		logFn({
+			namespace: "Connection",
+			level: logLevel.ERROR,
+			label: "ERROR",
+			log: {
+				timestamp: new Date().toISOString(),
+				logger: "kafkajs",
+				message: "Response Metadata(key: 3, version: 6)",
+				error: "This server does not host this topic-partition",
+			},
+		});
+		logFn({
+			namespace: "Runner",
+			level: logLevel.ERROR,
+			label: "ERROR",
+			log: {
+				timestamp: new Date().toISOString(),
+				logger: "kafkajs",
+				message: "KafkaJSNumberOfRetriesExceeded",
+				error: "This server is not the leader for that topic-partition",
+			},
+		});
+
+		expect(logged.warn).toHaveBeenCalledTimes(2);
+		expect(logged.error).toHaveBeenCalledTimes(1);
+		expect(logged.error).toHaveBeenCalledWith(
+			"KafkaJSNumberOfRetriesExceeded",
+			expect.objectContaining({ logger: "kafkajs" }),
+		);
+	});
+});
